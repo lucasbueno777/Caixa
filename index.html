@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fechamento de Caixa</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background:#f1f4f9;
+    padding:20px;
+}
+
+.wrapper{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    justify-content:center;
+}
+
+.card{
+    background:#fff;
+    border-radius:16px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.08);
+    padding:20px;
+}
+
+.caixa{width:520px;}
+.pix{width:280px;}
+
+h2{
+    text-align:center;
+    margin-bottom:15px;
+    color:#333;
+}
+
+label{
+    font-weight:600;
+}
+
+input[type="number"]{
+    width:100%;
+    padding:10px;
+    margin:8px 0 12px;
+    border-radius:8px;
+    border:1px solid #ddd;
+    font-size:16px;
+}
+
+.money-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:6px 0;
+    border-bottom:1px solid #f0f0f0;
+}
+
+.money-left{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.money-left img{
+    width:48px;
+}
+
+.controls{
+    display:flex;
+    align-items:center;
+}
+
+.controls button{
+    background:#e9edf5;
+    border:none;
+    padding:6px 10px;
+    font-size:16px;
+    border-radius:6px;
+}
+
+.controls input{
+    width:50px;
+    text-align:center;
+    margin:0 6px;
+    font-size:16px;
+}
+
+button.primary{
+    width:100%;
+    margin-top:15px;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#2e7dff;
+    color:white;
+    font-size:17px;
+    font-weight:bold;
+}
+
+button.primary:hover{background:#1c5edc;}
+
+.resultado{
+    margin-top:15px;
+    font-size:20px;
+    text-align:center;
+    font-weight:bold;
+}
+
+.sobra{color:#1ca64c;}
+.falta{color:#e53935;}
+
+/* PIX */
+
+.pix-list{
+    max-height:200px;
+    overflow:auto;
+    margin-top:10px;
+}
+
+.pix-item{
+    display:flex;
+    justify-content:space-between;
+    padding:8px;
+    background:#f4f6fb;
+    border-radius:8px;
+    margin-bottom:6px;
+}
+
+.totalPix{
+    text-align:center;
+    font-weight:bold;
+    margin-top:10px;
+}
+
+.reset{
+    background:#ff5252;
+    color:white;
+    border:none;
+    width:100%;
+    padding:10px;
+    border-radius:8px;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+<!-- DINHEIRO -->
+<div class="card caixa">
+<h2>💰 Caixa Dinheiro</h2>
+
+<label>Valor no Sistema</label>
+<input type="number" id="valorSistema">
+
+<div id="lista"></div>
+
+<button class="primary" onclick="calcular()">Fechar Caixa</button>
+<div class="resultado" id="resultado"></div>
+</div>
+
+<!-- PIX -->
+<div class="card pix">
+<h2>📲 Pix</h2>
+
+<input type="number" id="valorPix" placeholder="Valor recebido">
+<button class="primary" onclick="adicionarPix()">Adicionar</button>
+
+<div class="pix-list" id="pixLista"></div>
+
+<div class="totalPix" id="totalPix">Total Pix: R$ 0,00</div>
+
+<button class="reset" onclick="reiniciar()">Reiniciar</button>
+</div>
+
+</div>
+
+<script>
+const dinheiro=[
+{nome:"5 centavos", valor:0.05, img:"5cent.jpg"},
+{nome:"10 centavos", valor:0.10, img:"10cent.jpg"},
+{nome:"25 centavos", valor:0.25, img:"25cent.jpg"},
+{nome:"50 centavos", valor:0.50, img:"50cent.jpg"},
+{nome:"1 real", valor:1, img:"1real.jpg"},
+{nome:"2 reais", valor:2, img:"2reais.jpg"},
+{nome:"5 reais", valor:5, img:"5reais.jpg"},
+{nome:"10 reais", valor:10, img:"10reais.jpg"},
+{nome:"20 reais", valor:20, img:"20reais.jpg"},
+{nome:"50 reais", valor:50, img:"50reais.jpg"},
+{nome:"100 reais", valor:100, img:"100reais.jpg"},
+{nome:"200 reais", valor:200, img:"200reais.jpg"}
+];
+
+const lista=document.getElementById("lista");
+
+dinheiro.forEach((item,i)=>{
+    const div=document.createElement("div");
+    div.className="money-item";
+
+    div.innerHTML=`
+    <div class="money-left">
+        <img src="${item.img}">
+        <strong>R$ ${item.nome}</strong>
+    </div>
+    <div class="controls">
+        <button onclick="alterar(${i},-1)">-</button>
+        <input type="number" id="q${i}" value="0">
+        <button onclick="alterar(${i},1)">+</button>
+    </div>`;
+
+    lista.appendChild(div);
+});
+
+function alterar(i,v){
+    const input=document.getElementById("q"+i);
+    let val=parseInt(input.value)||0;
+    val+=v;
+    if(val<0) val=0;
+    input.value=val;
+    salvar();
+}
+
+function calcular(){
+    let total=0;
+    dinheiro.forEach((item,i)=>{
+        const qtd=parseInt(document.getElementById("q"+i).value)||0;
+        total+=qtd*item.valor;
+    });
+
+    const sistema=parseFloat(valorSistema.value)||0;
+    const diff=total-sistema;
+
+    let msg=`Total contado: R$ ${total.toFixed(2).replace(".",",")}<br>`;
+
+    if(diff>0) msg+=`<span class="sobra">Sobra: R$ ${diff.toFixed(2).replace(".",",")}</span>`;
+    else if(diff<0) msg+=`<span class="falta">Falta: R$ ${Math.abs(diff).toFixed(2).replace(".",",")}</span>`;
+    else msg+=`Caixa conferido ✔`;
+
+    resultado.innerHTML=msg;
+}
+
+// PIX
+let pix=JSON.parse(localStorage.getItem("pix"))||[];
+
+function adicionarPix(){
+    const valor=parseFloat(valorPix.value);
+    if(!valor) return;
+    pix.push(valor);
+    valorPix.value="";
+    salvar();
+    mostrarPix();
+}
+
+function removerPix(i){
+    pix.splice(i,1);
+    salvar();
+    mostrarPix();
+}
+
+function mostrarPix(){
+    pixLista.innerHTML="";
+    let total=0;
+    pix.forEach((v,i)=>{
+        total+=v;
+        const div=document.createElement("div");
+        div.className="pix-item";
+        div.innerHTML=`R$ ${v.toFixed(2).replace(".",",")}
+        <button onclick="removerPix(${i})">❌</button>`;
+        pixLista.appendChild(div);
+    });
+    totalPix.innerText="Total Pix: R$ "+total.toFixed(2).replace(".",",");
+}
+
+function salvar(){
+    const q=[];
+    dinheiro.forEach((_,i)=>q.push(document.getElementById("q"+i).value));
+    localStorage.setItem("q",JSON.stringify(q));
+    localStorage.setItem("pix",JSON.stringify(pix));
+    localStorage.setItem("sistema",valorSistema.value);
+}
+
+function carregar(){
+    const q=JSON.parse(localStorage.getItem("q"));
+    if(q){q.forEach((v,i)=>document.getElementById("q"+i).value=v);}
+    valorSistema.value=localStorage.getItem("sistema")||"";
+    mostrarPix();
+}
+
+function reiniciar(){
+    if(confirm("Limpar todos os dados?")){
+        localStorage.clear();
+        location.reload();
+    }
+}
+
+carregar();
+</script>
+</body>
+</html>
